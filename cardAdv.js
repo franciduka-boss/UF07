@@ -1,81 +1,83 @@
 "use strict";
-let cardList = [
-    {
-        id: "0",
-        contenuto: {
-            titolo: "Primo posto", // h1
-            sottotitolo:"Sci alpinismo", // h2
-            testo: "Primo classificato alle olimpiadi", // p
-            immagine: "SciAlpinismoOlimpiadi.png" // img
-        },
-        bordo: {
-            colore: "",
-            stile: "",
-            dimensione: "",
-            raggio: ""
-        }
-    },
-    {
-        id: "1",
-        contenuto: {
-            titolo: "Secondo posto", // h1
-            sottotitolo:"Sci alpinismo", // h2
-            testo: "Secondo classificato alle olimpiadi", // p
-            immagine: "" // img
-        },
-        bordo: {
-            colore: "",
-            stile: "",
-            dimensione: "",
-            raggio: ""
-        }
-    },
-    {
-        id: "2",
-        contenuto: {
-            titolo: "Terzo posto", // h1
-            sottotitolo:"Sci alpinismo", // h2
-            testo: "Terzo classificato alle olimpiadi", // p
-            immagine: "" // img
-        },
-        bordo: {
-            colore: "",
-            stile: "",
-            dimensione: "",
-            raggio: ""
-        }
-    },
-    {
-        id: "3",
-        contenuto: {
-            titolo: "Quarto posto", // h1
-            sottotitolo:"Sci alpinismo", // h2
-            testo: "Quarto classificato alle olimpiadi", // p
-            immagine: "SciAlpinismoOlimpiadi.png" // img
-        },
-        bordo: {
-            colore: "",
-            stile: "",
-            dimensione: "",
-            raggio: ""
-        }
-    },
-    {
-        id: "4",
-        contenuto: {
-            titolo: "Quinto posto", // h1
-            sottotitolo:"Sci alpinismo", // h2
-            testo: "Quinto classificato alle olimpiadi", // p
-            immagine: "SciAlpinismoOlimpiadi.png" // img
-        },
-        bordo: {
-            colore: "",
-            stile: "",
-            dimensione: "",
-            raggio: ""
-        }
-    }
-];
+// let cardList = [
+//     {
+//         id: "0",
+//         contenuto: {
+//             titolo: "Primo posto", // h1
+//             sottotitolo:"Sci alpinismo", // h2
+//             testo: "Primo classificato alle olimpiadi", // p
+//             immagine: "SciAlpinismoOlimpiadi.png" // img
+//         },
+//         bordo: {
+//             colore: "",
+//             stile: "",
+//             dimensione: "",
+//             raggio: ""
+//         }
+//     },
+//     {
+//         id: "1",
+//         contenuto: {
+//             titolo: "Secondo posto", // h1
+//             sottotitolo:"Sci alpinismo", // h2
+//             testo: "Secondo classificato alle olimpiadi", // p
+//             immagine: "" // img
+//         },
+//         bordo: {
+//             colore: "",
+//             stile: "",
+//             dimensione: "",
+//             raggio: ""
+//         }
+//     },
+//     {
+//         id: "2",
+//         contenuto: {
+//             titolo: "Terzo posto", // h1
+//             sottotitolo:"Sci alpinismo", // h2
+//             testo: "Terzo classificato alle olimpiadi", // p
+//             immagine: "" // img
+//         },
+//         bordo: {
+//             colore: "",
+//             stile: "",
+//             dimensione: "",
+//             raggio: ""
+//         }
+//     },
+//     {
+//         id: "3",
+//         contenuto: {
+//             titolo: "Quarto posto", // h1
+//             sottotitolo:"Sci alpinismo", // h2
+//             testo: "Quarto classificato alle olimpiadi", // p
+//             immagine: "SciAlpinismoOlimpiadi.png" // img
+//         },
+//         bordo: {
+//             colore: "",
+//             stile: "",
+//             dimensione: "",
+//             raggio: ""
+//         }
+//     },
+//     {
+//         id: "4",
+//         contenuto: {
+//             titolo: "Quinto posto", // h1
+//             sottotitolo:"Sci alpinismo", // h2
+//             testo: "Quinto classificato alle olimpiadi", // p
+//             immagine: "SciAlpinismoOlimpiadi.png" // img
+//         },
+//         bordo: {
+//             colore: "",
+//             stile: "",
+//             dimensione: "",
+//             raggio: ""
+//         }
+//     }
+// ];
+const LOCAL_STORAGE_KEY = "afp_card_list_2026";
+let cardList = caricaCardList()
 const cardContainer = document.querySelector("#card-container-main");
 const filtroInput = document.querySelector("#filter-input");
 const checkFiltri = document.querySelector("#enable-adv-filter")
@@ -95,11 +97,12 @@ const inputImmagine = document.querySelector("#immagine");
 const formTitle = document.querySelector("#card-form>h3");
 const btnSubmit = document.querySelector("#card-form>button[type='submit']");
 const btnRollbackEdit = document.querySelector("#btn-rollback-edit");
-
+const btnFetchGattini = document.querySelector('#btn-fetch-gattini')
+btnFetchGattini.addEventListener("click", () => {
+    fetchGattini()
+})
 // Variabile per tenere traccia della card in modifica
 let idCardinModifica = null;
-const LOCAL_STORAGE_KEY = "afp_card_list_2026";
-
 
 btnImg.addEventListener("click", () => {
     categoriaAttiva = Categorie.IMMAGINI;
@@ -272,6 +275,11 @@ function resetAllFilterButton(){
 function renderizzaCards(listaCard){
     cardContainer.innerHTML = "";
 
+    if (!Array.isArray(listaCard)){
+        console.error("Il parametro passato 'listaCard' non è un vettore valido", listaCard);
+        return
+    }
+
     listaCard.forEach((item) => {
         // Crea elemento Card dai dati dell'oggetto item
         const cardTmp = createCardElement(item);
@@ -386,10 +394,23 @@ function eliminaCard(id){
         resetFormModifica();
     }
 
+    salvaCardList();
     applicaFiltriGlobali();
 }
-function caricaCardList(){
 
+function caricaCardList(){
+    const datiSalvati = localStorage.getItem(LOCAL_STORAGE_KEY);
+    // if (datiSalvati === null)
+    if(!datiSalvati) return [];
+
+    try{
+        return JSON.parse(datiSalvati);
+    } catch (ex){
+        console.error("Errore nella traduzione dei dati", ex.message);
+    } finally {
+        console.log("Dati caricati con successo");
+    }
+    return [];
 }
 
 function salvaCardList(){
@@ -399,6 +420,41 @@ function salvaCardList(){
     );
 }
 
+async function fetchGattini() {
+    try {
+        cardContainer.innerHTML = "<h3>Caricamento gattini dal web...</h3";
+        const res = await fetch('https://api.thecatapi.com/v1/images/search?limit=10');
+        if (!res.ok){
+            throw new Error("Errore HTTP: " + res.status);
+        }
+
+        const data = await res.json();
+
+        cardList = data.map((item, index) => {
+            return {
+                id: item.id,
+                contenuto: {
+                    titolo: item.id,
+                    sottotitolo: "N/A",
+                    testo: item.width + "x" + item.height,
+                    immagine: item.url,
+                },
+                bordo: {
+                    colore: "",
+                    stile: "",
+                    dimensione: "",
+                    raggio: ""
+                }
+            }
+        });
+
+        applicaFiltriGlobali();
+
+    }catch (e) {
+        console.error("Errore di rete: ", e.message);
+        cardContainer.innerHTML = "<h3>Errore: Errore di rete</h3>";
+    }
+}
 
 // --- CODICE OPERATIVO ---
 applicaFiltriGlobali();
